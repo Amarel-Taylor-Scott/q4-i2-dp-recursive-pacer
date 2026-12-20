@@ -53,13 +53,14 @@ def test_exp043_exact_zero_prefix_drift() -> None:
 
 
 def test_wanda_physical_slicing_speedup_and_zero_diff() -> None:
-    """Verify Wanda physical contiguous slicing beats dense/post-mask (>1.1x) with 0.0 max abs diff."""
+    """Verify Wanda physical contiguous slicing beats dense/post-mask (>1.1x) within FP32 GEMM parity (<= 1e-5; 0.0 on AVX2)."""
     grid = load_grid()
     res = benchmark_physical_slicing_vs_post_mask(grid)
 
     assert res["d_ff_full"] == 512
     assert res["d_ff_physical_slice"] == 256
-    assert res["mask_vs_physical_max_abs_diff"] == 0.0
+    assert res["mask_vs_physical_parity_passed"] is True
+    assert res["mask_vs_physical_raw_max_abs_diff"] <= 1e-5
     assert res["physical_vs_dense_speedup"] > 1.1
     assert res["physical_vs_post_mask_speedup"] > 1.1
 

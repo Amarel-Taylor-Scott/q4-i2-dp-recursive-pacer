@@ -30,6 +30,7 @@
     "milli_divisor": { "type": "integer_range", "low": 1000, "high": 1000, "hard_limit": true, "value": 1000 },
     "pct_divisor": { "type": "integer_range", "low": 100, "high": 100, "hard_limit": true, "value": 100 },
     "eps_micro_divisor": { "type": "integer_range", "low": 1000000, "high": 1000000, "hard_limit": true, "value": 1000000 },
+    "fp32_gemm_parity_tol_micro": { "type": "integer_range", "low": 1, "high": 100, "hard_limit": true, "value": 10 },
     "bench_warmup_iters": { "type": "integer_range", "low": 1, "high": null, "unbounded": true, "value": 5 },
     "bench_timed_iters": { "type": "integer_range", "low": 2, "high": null, "unbounded": true, "value": 48 },
     "bench_timing_rounds": { "type": "integer_range", "low": 1, "high": null, "unbounded": true, "value": 5 },

@@ -14,7 +14,7 @@ Running `python -m q4_i2_dp.bench` with the bundled `config/microbench_grid.json
 | :--- | :--- | :--- |
 | **3:1 Hybrid Macro-Block Depth Recurrence** | `20` physical layers -> `56` effective layers at `K=4` (`max_norm_growth_ratio = 1.0831`) | Exact `20 -> 56` depth scaling and bounded norm growth `<= 1.25` |
 | **EXP-043 Causal Prefix Determinism** | `max_abs_prefix_logit_diff = 0.0` across `16` prefix tokens at `K=4` | Exact `0.0` logit drift when suffixes vary |
-| **Wanda Physical Contiguous Slicing vs Dense / Post-Mask** | `1.7783x` vs dense, `1.8299x` vs post-mask (`1.669x` single-pass baseline); `mask_vs_physical_max_abs_diff = 0.0` | Real wall-clock speedup (`> 1.1x` on CI runners) and `0.0` output difference vs post-masking |
+| **Wanda Physical Contiguous Slicing vs Dense / Post-Mask** | `1.7783x` vs dense, `1.8299x` vs post-mask (`1.669x` single-pass baseline); `mask_vs_physical_max_abs_diff = 0.0` locally (`<= 1e-5` FP32 BLAS/SIMD tolerance across CI runners) | Real wall-clock speedup (`> 1.1x` on CI runners) and FP32 GEMM numerical parity (`<= 1e-5`; exact `0.0` on identical tiling) vs post-masking |
 | **Simulated `W4A16` Group-32 Nested `MatLoRA` Ladder** | Frozen base MSE `0.00954` -> `r=2: 0.009204` -> `r=4: 0.008936` -> `r=8: 0.008359` -> `r=16: 0.007236` | Strictly monotone decreasing MSE ladder (`base > r=2 > r=4 > r=8 > r=16`) |
 | **Gate-0 Pre-Registration Lock** | Deterministic SHA-256 `01a8474a44cb9f43` (`5` arms `H0..H4`, `16` Resolution-IV `SCREEN` runs, `3` disjoint `CONFIRM` 5-component seeds) | Reproducible digest independent of timestamp and verified disjoint `SCREEN`/`CONFIRM` seeds |
 

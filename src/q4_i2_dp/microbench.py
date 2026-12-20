@@ -36,7 +36,9 @@ def benchmark_physical_slicing_vs_post_mask(grid: dict[str, Any]) -> dict[str, A
     digits = param_int(grid, "round_digits")
     extra_digits = param_int(grid, "extra_precision_digits")
     milli = float(param_int(grid, "milli_divisor"))
-    eps = 1.0 / float(param_int(grid, "eps_micro_divisor"))
+    eps_div = float(param_int(grid, "eps_micro_divisor"))
+    eps = 1.0 / eps_div
+    parity_tol = float(param_int(grid, "fp32_gemm_parity_tol_micro")) / eps_div
 
     x = torch.randn(batch_sz, seq_len, d_model)
     w_up = torch.randn(d_ff, d_model) / math.sqrt(float(d_model))
@@ -108,6 +110,8 @@ def benchmark_physical_slicing_vs_post_mask(grid: dict[str, Any]) -> dict[str, A
         "timing_rounds": rounds,
         "mask_vs_physical_max_abs_diff": round(parity_max_err, digits + extra_digits),
         "mask_vs_physical_raw_max_abs_diff": parity_max_err,
+        "mask_vs_physical_parity_tol": parity_tol,
+        "mask_vs_physical_parity_passed": parity_max_err <= parity_tol,
         "dense_ms_median": round(t_dense * milli, digits),
         "post_mask_ms_median": round(t_mask * milli, digits),
         "physical_slice_ms_median": round(t_phys * milli, digits),
@@ -223,7 +227,7 @@ def run_gate1_microbench(
         "all_reference_invariants_passed": bool(
             exp043["exp043_zero_drift_passed"]
             and exp043["norm_cap_enforced"]
-            and slicing["mask_vs_physical_max_abs_diff"] == 0.0
+            and slicing["mask_vs_physical_parity_passed"]
             and matlora["nested_matlora_low_rank_beats_frozen_w4a16"]
             and matlora["monotone_rank_ladder_verified"]
             and prereg["screen_confirm_seed_disjoint_verified"]
