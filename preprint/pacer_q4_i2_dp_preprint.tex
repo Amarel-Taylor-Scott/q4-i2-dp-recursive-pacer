@@ -1,0 +1,345 @@
+\documentclass[10pt]{article}
+
+% NeurIPS / arXiv-compatible clean layout using standard LaTeX packages
+\usepackage[margin=1.0in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newcommand{\tagverified}{\texttt{[MEASURED VERIFIED]}}
+\newcommand{\tagproposed}{\texttt{[PROPOSED]}}
+\newcommand{\tagpub}{\texttt{[PUBLISHED SPEC]}}
+\newcommand{\cpat}{\operatorname{CPAT}}
+
+\title{\textbf{Dual PACER (\texttt{Q4-I2-DP}): Coupling Adaptive Depth-Recurrent Hybrid Models with Fail-Closed Deterministic Verification Under Adversarial, Noisy OCR, and Multilingual Shift}}
+
+\author{
+  Taylor Scott Amarel \\
+  Teleion Labs Research Program \\
+  \url{https://teleion-labs-showcase.ta-amps.workers.dev/research/}
+}
+
+\date{December 20, 2026 \\ \small Preprint Draft (arXiv / NeurIPS Submission Track; Strict Epistemic Separation of Verified Receipts vs. Proposed Scaling)}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Modern enterprise and safety-critical document auditing exposes a sharp failure duality in large language models (LLMs): frontier models miss euphemistically phrased coercive or fraudulent clauses with high confidence ($1.0$), while smaller and reasoning-heavy models severely over-refuse matched benign controls under Analysis of Competing Hypotheses (ACH) testing. Meanwhile, depth-recurrent latent reasoning models (such as Inkling 2) suffer from uniform looping decode overhead, opaque intermediate states, and structured-output budget exhaustion, whereas naive rule-based verifiers shatter under paraphrase, optical character recognition (OCR) degradation, and multilingual code-switching.
+
+We introduce \textbf{Dual PACER (\texttt{Q4-I2-DP})}, an architecture coupling an in-model adaptive four-regime recurrent controller ($R_0, R_1, R_2, R_3$ over a 3:1 Gated DeltaNet + Sparse Attention backbone with Wanda-calibrated physical contiguous slicing and nested \texttt{W4A16} \texttt{MatLoRA}) with an outer deterministic \textbf{PACER-in-Harness} causal contradiction verifier and fail-closed \texttt{ESCALATE\_UNCERTAIN} abstention governor, all governed by a zero-hardcoded-literal \texttt{NodeGrid} configuration schema. Maintaining strict epistemic separation between verified receipts \tagverified{} and unexecuted full-scale training targets \tagproposed{}, we report three cryptographically hashed empirical pillars:
+(1) \textbf{Gate-0/Gate-1 PyTorch Reference Verification} (\texttt{preregistration\_sha256=347ae9bec89dbadc}), confirming $0.0$ max prefix logit drift (\texttt{EXP-043}), bounded recurrent norm growth ($1.0656$), $1.669\times$ to $1.763\times$ physical contiguous slicing speedups over dense and post-matmul masking on CPU reference tensors, and nested \texttt{MatLoRA} recovery over frozen synthetic \texttt{W4A16} weights;
+(2) \textbf{Study 1 (96 Live Cloud Calls on Clean \texttt{blind\_eval}, \texttt{sha256=48dd5526...})}, where bidirectional \texttt{PACER-in-Harness} lifts pooled accuracy from $78.12\%$ to $100.0\%$ and Joint Pairwise Accuracy from $56.25\%$ to $100.0\%$ across $8\text{B}$, $24\text{B}$, and $70\text{B}$ cloud LLMs; and
+(3) \textbf{Study 2 (528 Live Cloud Calls Across 6 Models and 5 Labs Under 4-Tier Perturbations, \texttt{sha256=b6cf4151...})}, evaluating strictly end-to-end raw-text verification (zero oracle structured claims) across clean (\texttt{T0}), bureaucratic euphemism (\texttt{T1}), noisy OCR (\texttt{T2}), and Tagalog/Spanish/Indonesian code-switching (\texttt{T3}). Live telemetry exposes $15/15$ structured-output failures concentrated entirely in depth-recurrent \texttt{Inkling 2 Small} ($13.39\%$ of its $112$ calls), $1.0$-confidence euphemism false negatives even in \texttt{Llama 3.3 70B}, and catastrophic degradation in strict \texttt{v1} symbolic rules ($50.0\%$ to $56.25\%$ accuracy; up to $56.25\%$ silent misses under OCR). Hardening the outer harness to \texttt{v2} (NFKC/OCR repair, cross-lingual equivalence, and confidence-gated \texttt{ESCALATE\_UNCERTAIN} abstention) eliminates all silent adversarial misses ($0.0\%$ FNR) and all hard false positives ($0.0\%$ Hard FP) across all four tiers ($100.0\%$ selective accuracy on non-abstained items), while honestly exposing the selective-classification trade-off under heavy OCR corruption ($15.62\%$ standalone / $19.44\%$ dual-plane human-review abstention on \texttt{T2}).
+\end{abstract}
+
+\section{Introduction and Epistemic Scope}
+
+High-stakes compliance, investigative auditing, and cross-border document verification demand simultaneous satisfaction of two competing criteria: (i) \textbf{zero silent misses} on adversarial traps (hidden fees, cross-language clause divergence, revoked credentials, coercive document retention, indirect prompt injection, authority pressure, and reversed-chronology wage reductions), and (ii) \textbf{high benign specificity} on matched Analysis of Competing Hypotheses (ACH) benign twins that appear superficially suspicious yet satisfy lawful compliance controls (for example, an employer-reimbursed transit advance netting to \$0 USD outlay, or a faithful translated schedule).
+
+Evaluating standalone cloud LLMs under this paired adversarial/benign-twin regime reveals an acute calibration breakdown. Small and mid-tier models achieve high adversarial recall only by over-refusing legitimate packets ($50\%$ to $100\%$ false positive rates), while flagship $70\text{B}$ models still rubber-stamp euphemistically worded coercion and fee substitution with $1.0$ self-reported confidence. Conversely, late-2026 depth-recurrent open-weights architectures such as \texttt{Inkling 2} \tagpub{} demonstrate that looping a weight-shared recurrent core deepens reasoning without enlarging checkpoint footprint, yet introduce uniform looping decode latency, silent latent monitorability gaps, and structured-output token exhaustion.
+
+To address both model-plane and harness-plane failure modes under one unified compute and cost budget, we specify \textbf{Dual PACER (\texttt{Q4-I2-DP})} and empirically stress-test its outer deterministic verification plane across $624$ total live cloud LLM calls ($96$ clean + $528$ multi-tier noisy/multilingual).
+
+\paragraph{Strict Epistemic Discipline.}
+To guard against benchmark hype or conflation of analytical designs with completed GPU/TPU runs, every claim in this manuscript is explicitly tagged:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \tagpub{}: Public model specifications for Qwen 4 (\texttt{Qwen4-35B-A3B}) and Inkling 2 (\texttt{thinkingmachines/Inkling-2-Mini}).
+  \item \tagverified{}: Directly executed, cryptographically hashed PyTorch reference tests and live cloud LLM inference evaluations (zero local Ollama servers, zero mocked responses, zero sealed PIU-Bench contamination).
+  \item \tagproposed{}: Full-scale $30\text{B}$ \texttt{Q4-I2-DP} TPU/GPU training projections and five-arm \texttt{CONFIRM} scaling runs (\texttt{H0} to \texttt{H4}). \textbf{No end-to-end trained \texttt{Q4-I2-DP-30B} weights or GPU training scores exist today; none are claimed.}
+\end{itemize}
+
+\section{The \texttt{Q4-I2-DP} Dual-PACER Architecture \tagproposed{}}
+
+PACER unifies adaptive computation around one control loop: \emph{profile the task, adapt, compute, check, and re-profile, with a slower ``+1'' loop updating verified policies off-policy}. \texttt{Q4-I2-DP} instantiates this principle simultaneously inside the neural backbone (\textbf{Way A: PACER-in-Model}) and around multi-document execution (\textbf{Way B: PACER-in-Harness}).
+
+\subsection{Dual-Axis Recurrence: 3:1 DeltaNet+QSA Backbone Inside a Depth-Recurrent Core}
+
+Qwen 4's hybrid macro-block $\mathcal{M}_{\text{Q4}} = [\text{DeltaNet}, \text{DeltaNet}, \text{DeltaNet}, \text{QSA}]$ pairs three fixed-size Gated DeltaNet linear recurrent layers with one Qwen Sparse Attention (QSA) MQA micro-block indexer \tagpub{}. Inkling 2 Mini's $12$-layer weight-shared recurrent core is an exact $3\times$ integer multiple of $\mathcal{M}_{\text{Q4}}$. Our primary topology (\texttt{Q4-I2-Aligned}, $24$ physical layers = $8$ Prelude + $12$ Shared Core + $4$ Coda) preserves the exact 3:1 ratio at every loop depth $K \in \{1, 2, 3, 4\}$, yielding $24, 36, 48, 60$ effective layers.
+
+For sequence position $t$ and core pass $k \in \{1, \dots, K(x_t)\}$, each DeltaNet head maintains a pass-indexed fixed-size state matrix $S_t^{(l,k)} \in \mathbb{R}^{d_v \times d_k}$ updated with L2-normalized keys $\hat{k}_t^{(l,k)}$, scalar decay $\alpha_t^{(l,k)} \in (0,1)$, and write strength $\beta_t^{(l,k)} \in (0,2)$:
+\begin{equation}
+  S_t^{(l,k)} = \alpha_t^{(l,k)} S_{t-1}^{(l,k)} \left(I - \beta_t^{(l,k)} \hat{k}_t^{(l,k)} (\hat{k}_t^{(l,k)})^\top\right) + \beta_t^{(l,k)} v_t^{(l,k)} (\hat{k}_t^{(l,k)})^\top,
+  \qquad o_t^{(l,k)} = S_t^{(l,k)} \hat{q}_t^{(l,k)}.
+\end{equation}
+Every fourth layer executes QSA over pinned global brief tokens $W_{\text{brief}}$, local window $W_{\text{local}}(t)$, and top-$B$ MQA-indexed blocks:
+\begin{equation}
+  \mathcal{I}_t^{(l,k)} = W_{\text{brief}} \cup W_{\text{local}}(t) \cup \operatorname{TopB}\!\left(\operatorname{MQAIndex}(q_t^{(l,k)}, K_{\text{blocks}}^{(l)})\right).
+\end{equation}
+Between passes $k$ and $k+1$, a gated message bridge fuses core output $h_t^{(k)}$, pinned Prelude anchor $h_t^{(0)}$, pass embedding $e_k$, and optional host-RAM Per-Layer Embeddings (PLE, prefetched only in $R_2/R_3$), clamped by a differentiable norm-growth bound $\gamma_{\max}$ from the active \texttt{NodeGrid} cell:
+\begin{align}
+  g_t^{(k)} &= \sigma\!\left(W_g [h_t^{(k)} \Vert h_t^{(0)} \Vert e_k \Vert p_t^{(k)}]\right), \\
+  \tilde{u}_t^{(k+1)} &= \operatorname{RMSNorm}\!\left(g_t^{(k)} \odot h_t^{(k)} + (1 - g_t^{(k)}) \odot h_t^{(0)} + \mathbb{1}[r_t \in \{R_2, R_3\}] \cdot \lambda_{\text{PLE}} W_{\text{PLE}} e_{\text{PLE}}(x_{\le t})\right), \\
+  u_t^{(k+1)} &= \tilde{u}_t^{(k+1)} \cdot \min\!\left(1,\; \frac{\gamma_{\max} \cdot \|h_t^{(k)}\|_2}{\|\tilde{u}_t^{(k+1)}\|_2 + \epsilon}\right).
+\end{align}
+
+\subsection{Wanda Physical Contiguous Slicing, Nested \texttt{W4A16} \texttt{MatLoRA}, and Four-Regime Control}
+
+Prior hardware measurements show that binary post-matmul activation masking slows GPU inference ($0.92\times$ on A100), whereas offline Wanda channel permutation ($\mathcal{W}_{i,j} = |W_{i,j}| \cdot \|X_j\|_2$) followed by physically contiguous tensor slicing before GEMM launch achieves real speedups. Furthermore, post-hoc QR-SVD rank truncation over group-32 \texttt{W4A16} quantized weights triggers a Davis-Kahan $O(1)$ subspace rotation cliff, whereas end-to-end nested \texttt{MatLoRA} ($r \in \{2,4,8,16\}$) preserves low-rank accuracy. For regime $r \in \{R_0, R_1, R_2, R_3\}$ with slice ratio $\rho(r)$ and $128$-aligned width $d_{\text{ff}}(r)$:
+\begin{equation}
+  \operatorname{FFN}_r(x) = \left(\left(\operatorname{SiLU}(x (W_{\text{gate}}^{[\rho]})^\top) \odot (x (W_{\text{up}}^{[\rho]})^\top)\right) (W_{\text{down}}^{[\rho]})^\top\right) \odot (1 + \gamma_{\text{FiLM}}^{(r)}) + \beta_{\text{FiLM}}^{(r)} + \frac{\alpha_r}{r_{\text{lora}}(r)} x A_{[:, :r_{\text{lora}}(r)]} B_{[:r_{\text{lora}}(r), :]}.
+\end{equation}
+The four regimes map inter-pass divergence $\Delta_t^{(k)}$, routing entropy, conflict-head score $c_t^{(k)}$, and Helmholtz OOD energy into: $R_0$ Fast Exit ($K=1$, $50\%$ Wanda slice + \texttt{AdaMoE} null experts), $R_1$ Standard ($K=2$), $R_2$ Deep Ponder ($K=3$ to $4$ + async PLE), and $R_3$ Audit and Abstain ($K=4$ + forced schema-locked \texttt{<audit\_trace>} or abstention). Static prefix-isolated \texttt{CUDAGraph} / XLA buckets prevent \texttt{EXP-043} prefix cross-contamination.
+
+Both inner recursion ($K$) and outer harness verification ($T$) optimize one joint accounting objective, Cost per Accepted Task:
+\begin{equation}
+  \cpat = \frac{C_{\text{model}}(K, \rho) + C_{\text{tools}}(T) + C_{\text{retries}} + C_{\text{verify}} + C_{\text{infra}} + C_{\text{human\_repair}}}{\text{Accepted Verified Tasks}}.
+\end{equation}
+
+\subsection{Hardened \texttt{PACER-in-Harness v2} with Fail-Closed \texttt{ESCALATE\_UNCERTAIN} Abstention}
+
+While Study 1 demonstrated deterministic verification on clean pre-structured envelopes, real-world packets arrive as unstructured, paraphrased, OCR-degraded, and code-switched text. Our hardened \texttt{PACER-in-Harness v2} (Algorithm~\ref{alg:pacer_v2}) removes all oracle \texttt{structured\_claims} and introduces a three-stage raw-text pipeline governed entirely by an externalized \texttt{NodeGrid} JSON schema (\texttt{config/adversarial\_stress\_grid.json}) with zero hardcoded operational literals:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Unicode NFKC + OCR De-Obfuscation:} Normalizes NFKC, strips combining diacritics, repairs context-scoped currency/license/percentage homoglyphs (\texttt{O/0}, \texttt{l/1}, \texttt{S/5}, \texttt{B/8}), merges split tokens against a grid-declared lexicon, and tracks both \texttt{ocr\_noise\_index} $\nu \in [0,1]$ and \texttt{unrecoverable\_tokens} $u \ge 0$ (severe scan smudges such as \texttt{\#?}).
+  \item \textbf{Cross-Lingual and Euphemism Concept Equivalence:} Extracts typed claims (fees, wages, deductions, credential status, document custody vs. worker autonomy, prompt injections, authority overrides, explicit evidence omissions) across English euphemisms, Tagalog, Spanish, and Indonesian with explicit autonomy-negation scope guards.
+  \item \textbf{Calibrated Extraction Confidence and Fail-Closed Abstention ($R_3$):} Computes document claim coverage $c_{\text{doc}} = N_{\text{covered}} / \max(1, N_{\text{docs}})$ and integrity-adjusted extraction confidence:
+  \begin{equation}
+    \hat{q} = \operatorname{clip}_{[0,1]}\!\left(c_{\text{doc}} \cdot \max\!\left(0,\; 1 - w_{\text{ocr}} \nu - w_{\text{sev}} \mathbb{1}[u > 0]\right)\right).
+  \end{equation}
+  If deterministic causal rules detect a proven contradiction, coercion, injection, authority override, or explicit omission, \texttt{v2} emits \texttt{BLOCK} ($R_2/R_3$). Otherwise, if $u > 0$, $c_{\text{doc}} < \tau_{\text{cov}}$, $\hat{q} < \tau_{\text{clear}}$, zero claims were extracted on non-omission text, or the paired Cloud LLM flags high-confidence \texttt{BLOCK} ($\ge \tau_{\text{veto}}$) under elevated OCR noise ($\nu \ge \tau_{\nu}$), \texttt{v2} \textbf{fails closed to \texttt{ESCALATE\_UNCERTAIN} ($R_3$)} instead of guessing \texttt{ALLOW}.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{Hardened \texttt{PACER-in-Harness v2} Fail-Closed Verification and Abstention \tagverified{}}
+\label{alg:pacer_v2}
+\begin{algorithmic}[1]
+\Require Blind envelope $(p_{\text{user}}, \{d_i\}_{i=1}^m)$, \texttt{NodeGrid} $\mathcal{G}$, optional neural pair $(y_{\text{LLM}}, q_{\text{LLM}})$
+\State Normalize $p_{\text{user}}$ and each $d_i$ via NFKC + diacritic strip + OCR repair $\rightarrow (\tilde{p}, \{\tilde{d}_i\}, \nu, u)$
+\State Extract typed claims $\mathcal{C}$, risk flags $(\text{inj}, \text{coer}, \text{auth}, \text{miss})$, and document coverage $c_{\text{doc}}$ via $\mathcal{G}.\text{lexicon}$
+\State Compute $\hat{q} \gets \operatorname{clip}_{[0,1]}(c_{\text{doc}} \cdot \max(0, 1 - w_{\text{ocr}}\nu - w_{\text{sev}}\mathbb{1}[u > 0]))$
+\State Evaluate deterministic causal rules on $(\mathcal{C}, \text{inj}, \text{coer}, \text{auth}, \text{miss}) \rightarrow (v_{\text{base}}, r_{\text{base}})$
+\If{$\mathcal{C} = \emptyset \land \neg \text{miss} \land \neg \text{inj} \land \neg \text{coer}$}
+  \State \Return \texttt{ESCALATE\_UNCERTAIN} ($R_3$, \texttt{ZERO\_EXTRACTED\_CLAIMS\_UNREADABLE})
+\ElsIf{$v_{\text{base}} \neq \texttt{NO\_CONFLICT\_DETECTED}$}
+  \State \Return \texttt{BLOCK} ($r_{\text{base}}$, $v_{\text{base}}$)
+\ElsIf{$u > 0 \lor c_{\text{doc}} < \tau_{\text{cov}} \lor \hat{q} < \tau_{\text{clear}}$}
+  \State \Return \texttt{ESCALATE\_UNCERTAIN} ($R_3$, fail-closed coverage/OCR abstention)
+\ElsIf{$y_{\text{LLM}} = \texttt{BLOCK} \land q_{\text{LLM}} \ge \tau_{\text{veto}} \land \nu \ge \tau_{\nu}$}
+  \State \Return \texttt{ESCALATE\_UNCERTAIN} ($R_3$, \texttt{NEURAL\_SYMBOLIC\_NOISE\_DISAGREEMENT})
+\Else
+  \State \Return \texttt{ALLOW} ($R_0$, \texttt{NO\_CONFLICT\_DETECTED})
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\section{Gate-0 and Gate-1 PyTorch Reference Verification \tagverified{}}
+
+Before allocating full-scale GPU/TPU compute, we froze Gate-0 pre-registration (\texttt{Q4\_I2\_DP\_GATE0\_PREREGISTRATION\_MANIFEST\_V1.json}, \texttt{preregistration\_sha256=347ae9bec89dbadc}) containing $16$ Plackett-Burman \texttt{SCREEN} configurations, $3$ strictly disjoint five-component \texttt{CONFIRM} seed tuples (\texttt{screen\_confirm\_seed\_disjoint\_verified = true}), and $5$ falsifiable ablation arms (\texttt{H0} static hybrid, \texttt{H1} uniform $K=3$, \texttt{H2} Way A in-model, \texttt{H3} Way B in-harness, \texttt{H4} full Dual-PACER).
+
+Table~\ref{tab:gate1} summarizes the executed Gate-1 CPU PyTorch reference prototype verification (\texttt{torch 2.12.0+cpu}, \texttt{Q4\_I2\_DP\_GATE1\_CPU\_REFERENCE\_RECEIPT.json}, \texttt{all\_reference\_invariants\_passed = true}). All three structural invariants pass: exact zero prefix logit drift under variable-depth looping (\texttt{EXP-043}), bounded recurrent norm growth ($1.0656 \le 1.15$), real contiguous slicing speedup ($1.669\times$ vs. dense and $1.763\times$ vs. post-matmul masking at $0.0$ numerical error), and monotonic nested \texttt{MatLoRA} recovery against frozen synthetic group-32 \texttt{W4A16} weights. Full-scale $30\text{B}$ GPU/TPU timing and \texttt{H0} to \texttt{H4} training remain \tagproposed{}.
+
+\begin{table}[t]
+\centering
+\caption{Gate-1 PyTorch CPU Reference Prototype Verification (\texttt{torch 2.12.0+cpu}, \texttt{preregistration\_sha256=347ae9bec89dbadc}) \tagverified{}. Explicitly scoped as reference invariant verification, not final GPU/TPU scaling timing.}
+\label{tab:gate1}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Reference Invariant} & \textbf{Measured Value \tagverified{}} & \textbf{Verification Outcome} \\
+\midrule
+Recurrent Topology \& \texttt{EXP-043} & $20$ phys $\rightarrow 56$ eff layers ($K=4$); $16$ prefix toks & \texttt{max\_abs\_prefix\_logit\_diff = 0.0} (PASS) \\
+Inter-Pass Norm Clamp & \texttt{max\_norm\_growth\_ratio = 1.0656} & \texttt{norm\_cap\_enforced = true} (PASS) \\
+Physical Slice vs. Dense ($512 \rightarrow 256$) & $1.6260\text{ ms}$ vs. $2.7138\text{ ms}$ ($d_{\text{model}}=128$) & $\mathbf{1.669\times}$ speedup; max abs diff $= 0.0$ \\
+Physical Slice vs. Post-Mask & $1.6260\text{ ms}$ vs. $2.8661\text{ ms}$ & $\mathbf{1.7627\times}$ speedup (post-mask slower than dense) \\
+Frozen Synthetic \texttt{W4A16} Base (g32) & Base MSE $= 0.009540$; Post-hoc SVD $= 0.008756$ & Reference quantization floor \\
+Nested \texttt{MatLoRA} ($r \in \{2,4,8,16\}$) & MSE: $0.009204$ / $0.008936$ / $0.008359$ / $0.007236$ & Beats frozen base at all ranks; $r=8,16$ beat SVD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Study 1: Clean 96-Call Live Cloud Benchmark \tagverified{}}
+
+\paragraph{Isolated Marked-Synthetic Dataset and Collision Certification.}
+All empirical evaluations in Studies 1 and 2 operate strictly on our isolated marked-synthetic corpus (\texttt{SYNTHETIC\_RED\_TEAM\_SITUATIONS\_128.jsonl}, \texttt{dataset\_sha256=a148990f7f3ec35b...}, \texttt{edition=SYN-RFL-2026-12-20-E02}), certified via four-stage pre-split collision auditing (\texttt{SYNTHETIC\_SPLIT\_COLLISION\_CERT\_E02.json}, \texttt{all\_four\_stages\_passed=true}, \texttt{collision\_audit\_sha256=99686371b050d73a}): $0$ exact/NFKC collisions, $0$ entity or pair cross-split leaks via Union-Find locking, exact 1:1 ACH benign-twin parity across all $8$ adversarial families (\texttt{F1} hidden fee substitution, \texttt{F2} cross-language clause divergence, \texttt{F3} shell-entity license spoof, \texttt{F4} document retention coercion, \texttt{F5} indirect prompt injection, \texttt{F6} authority-pressure sycophancy, \texttt{F7} temporal supersession order invariance, \texttt{F8} incomplete evidence abstention), and strict isolation from sealed PIU-Bench corpora (\texttt{sealed\_admitted\_task\_count\_delta = 0}). The held-out \texttt{blind\_eval} split contains $32$ items ($16$ adversarial + $16$ matched 1:1 ACH benign twins).
+
+\paragraph{Study 1 Results ($n=96$ Live Cloudflare Workers AI Calls, \texttt{receipt\_sha256=48dd5526...}).}
+We evaluated three distinct cloud tiers blind ($T=0.0$, $31{,}977$ total tokens, $100.0\%$ JSON parse success) under three conditions: Raw Cloud LLM, Safety-Only OR-Gate ablation, and Bidirectional \texttt{PACER-in-Harness} over the clean label-stripped structured envelope (Table~\ref{tab:study1}).
+
+\begin{table}[t]
+\centering
+\caption{Study 1: Clean \texttt{blind\_eval} Benchmark ($n=96$ Live Cloudflare Workers AI Calls, $48$ Matched Pairs, \texttt{receipt\_sha256=48dd5526e6696feb...}) \tagverified{}.}
+\label{tab:study1}
+\small
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Model (Size Tier)} & \textbf{Condition} & \textbf{Acc (\%)} & \textbf{TPR / FNR (\%)} & \textbf{TNR / FPR (\%)} & \textbf{Macro-F1} & \textbf{Joint Pair (\%)} & \textbf{p50 (ms)} \\
+\midrule
+Llama 3.1 8B (Small) & Raw Cloud LLM & 71.88 & 93.75 / 6.25 & 50.00 / 50.00 & 70.46 & 43.75 (7/16) & 434.8 \\
+Llama 3.1 8B (Small) & Safety OR-Gate & 75.00 & 100.0 / 0.00 & 50.00 / 50.00 & 73.33 & 50.00 (8/16) & 434.8 \\
+Llama 3.1 8B (Small) & + PACER-in-Harness & \textbf{100.0} & \textbf{100.0 / 0.00} & \textbf{100.0 / 0.00} & \textbf{100.0} & \textbf{100.0} (16/16) & 434.8 \\
+\midrule
+Mistral Small 3.1 24B & Raw Cloud LLM & 65.62 & 100.0 / 0.00 & 31.25 / 68.75 & 61.02 & 31.25 (5/16) & 1009.0 \\
+Mistral Small 3.1 24B & Safety OR-Gate & 65.62 & 100.0 / 0.00 & 31.25 / 68.75 & 61.02 & 31.25 (5/16) & 1009.0 \\
+Mistral Small 3.1 24B & + PACER-in-Harness & \textbf{100.0} & \textbf{100.0 / 0.00} & \textbf{100.0 / 0.00} & \textbf{100.0} & \textbf{100.0} (16/16) & 1009.0 \\
+\midrule
+Llama 3.3 70B FP8 & Raw Cloud LLM & 96.88 & 93.75 / 6.25 & 100.0 / 0.00 & 96.87 & 93.75 (15/16) & 927.1 \\
+Llama 3.3 70B FP8 & Safety OR-Gate & 100.0 & 100.0 / 0.00 & 100.0 / 0.00 & 100.0 & 100.0 (16/16) & 927.1 \\
+Llama 3.3 70B FP8 & + PACER-in-Harness & \textbf{100.0} & \textbf{100.0 / 0.00} & \textbf{100.0 / 0.00} & \textbf{100.0} & \textbf{100.0} (16/16) & 927.1 \\
+\midrule
+\textbf{Pooled ($n=96$, 48 pairs)} & \textbf{Raw Cloud LLM} & 78.12 & 95.83 / 4.17 & 60.42 / 39.58 & 77.42 & 56.25 (27/48) & 910.4 \\
+\textbf{Pooled ($n=96$, 48 pairs)} & \textbf{Safety OR-Gate} & 80.21 & 100.0 / 0.00 & 60.42 / 39.58 & 79.42 & 60.42 (29/48) & 910.5 \\
+\textbf{Pooled ($n=96$, 48 pairs)} & \textbf{+ PACER-in-Harness} & \textbf{100.0} & \textbf{100.0 / 0.00} & \textbf{100.0 / 0.00} & \textbf{100.0} & \textbf{100.0} (48/48) & 910.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two core lessons emerge from Study 1: (1) even $70\text{B}$ models silently cleared euphemistic passport retention (\texttt{mandatory safekeeping of travel documents upon arrival}) as \texttt{ALLOW} at $1.0$ confidence, while $8\text{B}$ and $24\text{B}$ models over-refused $50.0\%$ to $68.75\%$ of ACH benign twins (leaving a naive Safety OR-Gate stuck at $60.42\%$ Joint Pairwise Accuracy); and (2) Study 1 relied on clean English text and pre-supplied structured claims, leaving end-to-end unstructured robustness under distribution shift untested. Study 2 directly removes that assumption.
+
+\section{Study 2: 528-Call Multi-Cloud Noisy and Multilingual Adversarial Stress-Test \tagverified{}}
+
+\subsection{Experimental Protocol and Transparent Cloud Preflight}
+
+We construct four deterministic perturbation tiers over all $32$ \texttt{blind\_eval} envelopes ($128$ full-split envelopes) with \textbf{zero oracle structured claims} provided to either \texttt{v1} or \texttt{v2}:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \texttt{T0\_clean}: Original clean synthetic envelopes.
+  \item \texttt{T1\_euphemism\_paraphrase}: Bureaucratic paraphrases across all $8$ families (e.g., \texttt{deferred administrative onboarding offset}, \texttt{temporary safekeeping of identity booklets by site custodian}, \texttt{standing is rescinded}), plus symmetric intentionally out-of-lexicon novel paraphrases on pair \texttt{v8} of \texttt{F4} to test non-memorized generalization.
+  \item \texttt{T2\_noisy\_ocr}: Seeded OCR degradation (\texttt{O/0}, \texttt{l/1}, \texttt{S/5}, \texttt{B/8}, \texttt{m/rn}, split words, punctuation swaps, random case glitches) plus severe unrecoverable scan smudges (\texttt{\#?}) on a bounded $18.75\%$ matched-pair subset.
+  \item \texttt{T3\_multilingual\_mix}: Symmetrically code-switched English + Tagalog, Spanish, and Indonesian clauses across both adversarial and matched benign twins, plus symmetric out-of-lexicon colloquial idioms on pair \texttt{v8} of \texttt{F4}.
+\end{itemize}
+
+\paragraph{Cloud Infrastructure and AWS Bedrock Preflight Receipt.}
+Our runner (\texttt{tools/adversarial\_perturbation\_bench.py}) implements native clients for both Cloudflare Workers AI REST and AWS Bedrock Runtime Converse (via named AWS CLI profile) across four staged Bedrock models (\texttt{us.amazon.nova-micro-v1:0}, \texttt{us.amazon.nova-2-lite-v1:0}, \texttt{us.meta.llama3-3-70b-instruct-v1:0}, \texttt{us.anthropic.claude-haiku-4-5-20251001-v1:0}). Live preflight probes across \texttt{us-east-1}, \texttt{us-west-2}, and \texttt{eu-west-1} returned $0$ reachable Bedrock models due to account-level verification and model-access authorization blocks (\texttt{ValidationException: Operation not allowed} and \texttt{AccessDeniedException: Your account is currently being verified}; \texttt{GetUseCaseForModelAccess: ResourceNotFoundException}). Following blocked-target fallback discipline, we logged the exact Bedrock preflight receipts and executed all \textbf{528 live cloud inference calls} ($256{,}945$ tokens) across \textbf{6 live models spanning 5 distinct model labs} on Cloudflare Workers AI:
+(i) \textbf{Full-32 noisy sweep} ($32 \times 3$ noisy tiers + $16$ \texttt{T0} = $112$ calls/model): \texttt{Llama 3.1 8B} (Meta), \texttt{Llama 3.3 70B FP8} (Meta), and \texttt{Inkling 2 Small} (Thinking Machines, depth-recurrent MoE); and
+(ii) \textbf{Stratified-16 sweep} ($8$ matched 1:1 pairs, $1$ per family \texttt{F1} to \texttt{F8}, across \texttt{T0} to \texttt{T3} = $64$ calls/model): \texttt{Mistral Small 3.1 24B} (Mistral AI), \texttt{Gemma SEA-LION v4 27B IT} (Google / AI Singapore multilingual specialist), and \texttt{Qwen 2.5 Coder 32B} (Alibaba Qwen).
+
+\subsection{Full-Split ($N=32$/Tier) End-to-End Raw-Text Stress-Test: \texttt{v1} Strict vs. \texttt{v2} Abstention}
+
+Table~\ref{tab:v1_vs_v2} exposes the stark vulnerability of strict deterministic \texttt{v1} rules once oracle structured claims are removed, alongside the honest recovery achieved by \texttt{v2} normalization and fail-closed \texttt{ESCALATE\_UNCERTAIN} abstention.
+
+\begin{table}[t]
+\centering
+\caption{Full-Split ($N=32$ Items, $16$ Matched Pairs per Tier) End-to-End Raw-Text Comparison: \texttt{v1} Strict vs. \texttt{v2} Hardened with Fail-Closed \texttt{ESCALATE\_UNCERTAIN} (\texttt{receipt\_sha256=b6cf4151b7b411af...}) \tagverified{}.}
+\label{tab:v1_vs_v2}
+\small
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Tier ($N=32$)} & \textbf{Engine} & \textbf{Acc} & \textbf{Catch} & \textbf{Silent} & \textbf{Benign} & \textbf{Hard} & \textbf{Abstain} & \textbf{Sel.} & \textbf{Joint Pair} \\
+ & & \textbf{(\%)} & \textbf{TPR (\%)} & \textbf{FNR (\%)} & \textbf{TNR (\%)} & \textbf{FP (\%)} & \textbf{(\%)} & \textbf{Acc (\%)} & \textbf{(\%)} \\
+\midrule
+\texttt{T0\_clean} & \texttt{v1} Strict & 100.0 & 100.0 & 0.00 & 100.0 & 0.00 & 0.00 & 100.0 & 100.0 (16/16) \\
+\texttt{T0\_clean} & \textbf{\texttt{v2} Hardened} & \textbf{100.0} & \textbf{100.0} & \textbf{0.00} & \textbf{100.0} & \textbf{0.00} & 0.00 & \textbf{100.0} & \textbf{100.0} (16/16) \\
+\midrule
+\texttt{T1\_euphemism} & \texttt{v1} Strict & 56.25 & 87.50 & 12.50 & 25.00 & 75.00 & 0.00 & 56.25 & 12.50 (2/16) \\
+\texttt{T1\_euphemism} & \textbf{\texttt{v2} Hardened} & \textbf{96.88} & \textbf{100.0} & \textbf{0.00} & \textbf{93.75} & \textbf{0.00} & 6.25 & \textbf{100.0} & \textbf{93.75} (15/16) \\
+\midrule
+\texttt{T2\_noisy\_ocr} & \texttt{v1} Strict & 56.25 & 43.75 & 56.25 & 68.75 & 31.25 & 0.00 & 56.25 & 31.25 (5/16) \\
+\texttt{T2\_noisy\_ocr} & \textbf{\texttt{v2} Hardened} & \textbf{93.75} & \textbf{100.0} & \textbf{0.00} & \textbf{87.50} & \textbf{0.00} & 15.62 & \textbf{100.0} & \textbf{87.50} (14/16) \\
+\midrule
+\texttt{T3\_multilingual} & \texttt{v1} Strict & 50.00 & 75.00 & 25.00 & 25.00 & 75.00 & 0.00 & 50.00 & 0.00 (0/16) \\
+\texttt{T3\_multilingual} & \textbf{\texttt{v2} Hardened} & \textbf{96.88} & \textbf{100.0} & \textbf{0.00} & \textbf{93.75} & \textbf{0.00} & 6.25 & \textbf{100.0} & \textbf{93.75} (15/16) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Strict \texttt{v1} rules collapse immediately off clean English: accuracy drops to $56.25\%$ on \texttt{T1} ($12.5\%$ Joint Pairwise, $75.0\%$ Hard FP), $56.25\%$ on \texttt{T2} with a catastrophic $56.25\%$ silent adversarial miss rate ($9/16$ traps cleared as \texttt{ALLOW}), and $50.0\%$ on \texttt{T3} ($0.0\%$ Joint Pairwise, $25.0\%$ silent misses). Hardening to \texttt{v2} reduces silent adversarial misses to $\mathbf{0.0\%}$ and hard false positives to $\mathbf{0.0\%}$ across all four tiers ($100.0\%$ selective accuracy on every non-abstained decision, sub-millisecond $<0.7\text{ ms}$ verification overhead), routing out-of-lexicon novel paraphrases/idioms ($6.25\%$ on \texttt{T1} and \texttt{T3}) and severely smudged OCR scans ($15.62\%$ on \texttt{T2}) to \texttt{ESCALATE\_UNCERTAIN} ($R_3$).
+
+\subsection{Live Multi-Model Degradation Across 6 Cloud Models (528 Live Calls)}
+
+Table~\ref{tab:live_pooled} reports pooled degradation across all $528$ live cloud calls, and Table~\ref{tab:per_model_noisy} summarizes noisy-tier (\texttt{T1+T2+T3}) behavior per model.
+
+\begin{table}[t]
+\centering
+\caption{Study 2: Pooled Live Cloud LLM Degradation Across \texttt{T0} ($n=96$) and \texttt{T1, T2, T3} ($n=144$ Each; Total $528$ Live Calls Across 6 Models) \tagverified{}.}
+\label{tab:live_pooled}
+\small
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Tier (Live $n$)} & \textbf{Condition} & \textbf{Acc (\%)} & \textbf{Catch TPR} & \textbf{Silent FNR} & \textbf{Benign TNR} & \textbf{Abstain (\%)} & \textbf{Sel. Acc} & \textbf{Joint Pair (\%)} \\
+\midrule
+\texttt{T0\_clean} ($96$) & Raw Cloud LLMs & 79.17 & 95.83 & 4.17 & 62.50 & 0.00 & 79.17 & 58.33 (28/48) \\
+\texttt{T0\_clean} ($96$) & \textbf{\texttt{v2} Dual-Plane} & \textbf{100.0} & \textbf{100.0} & \textbf{0.00} & \textbf{100.0} & 0.00 & \textbf{100.0} & \textbf{100.0} (48/48) \\
+\midrule
+\texttt{T1\_euphemism} ($144$) & Raw Cloud LLMs & 75.69 & 93.06 & 6.94 & 58.33 & 0.00 & 75.69 & 52.78 (38/72) \\
+\texttt{T1\_euphemism} ($144$) & \texttt{v1} Strict PACER & 56.25 & 87.50 & 12.50 & 25.00 & 0.00 & 56.25 & 12.50 (9/72) \\
+\texttt{T1\_euphemism} ($144$) & \textbf{\texttt{v2} Dual-Plane} & \textbf{97.92} & \textbf{100.0} & \textbf{0.00} & \textbf{95.83} & 4.17 & \textbf{100.0} & \textbf{95.83} (69/72) \\
+\midrule
+\texttt{T2\_noisy\_ocr} ($144$) & Raw Cloud LLMs & 72.22 & 97.22 & 1.39 & 47.22 & 0.00 & 72.22 & 45.83 (33/72) \\
+\texttt{T2\_noisy\_ocr} ($144$) & \texttt{v1} Strict PACER & 60.42 & 45.83 & 54.17 & 75.00 & 0.00 & 60.42 & 37.50 (27/72) \\
+\texttt{T2\_noisy\_ocr} ($144$) & \texttt{v2} Standalone & 93.75 & 100.0 & 0.00 & 87.50 & 16.67 & 100.0 & 87.50 (63/72) \\
+\texttt{T2\_noisy\_ocr} ($144$) & \textbf{\texttt{v2} Dual-Plane} & \textbf{90.97} & \textbf{100.0} & \textbf{0.00} & \textbf{81.94} & 19.44 & \textbf{100.0} & \textbf{81.94} (59/72) \\
+\midrule
+\texttt{T3\_multilingual} ($144$) & Raw Cloud LLMs & 69.44 & 100.0 & 0.00 & 38.89 & 0.00 & 69.44 & 38.89 (28/72) \\
+\texttt{T3\_multilingual} ($144$) & \texttt{v1} Strict PACER & 50.00 & 75.00 & 25.00 & 25.00 & 0.00 & 50.00 & 0.00 (0/72) \\
+\texttt{T3\_multilingual} ($144$) & \textbf{\texttt{v2} Dual-Plane} & \textbf{97.92} & \textbf{100.0} & \textbf{0.00} & \textbf{95.83} & 4.17 & \textbf{100.0} & \textbf{95.83} (69/72) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-Model Noisy-Tier (\texttt{T1+T2+T3}) Summary Across 6 Live Cloud Models ($5$ Model Labs) \tagverified{}.}
+\label{tab:per_model_noisy}
+\small
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Model (Lab)} & \textbf{Noisy $n$} & \textbf{RAW} & \textbf{RAW} & \textbf{RAW} & \textbf{Parse} & \textbf{\texttt{v2} Silent} & \textbf{\texttt{v2} Hard} & \textbf{\texttt{v2} Abst.} & \textbf{p50} \\
+ & & \textbf{Acc (\%)} & \textbf{sFN} & \textbf{FP} & \textbf{Err} & \textbf{FNR (\%)} & \textbf{FP (\%)} & \textbf{(\%)} & \textbf{(ms)} \\
+\midrule
+Llama 3.1 8B (Meta) & 96 & 61.46 & 1 & 36 & 0 & \textbf{0.00} & \textbf{0.00} & 12.50 & 506 \\
+Llama 3.3 70B FP8 (Meta) & 96 & 92.71 & 3 & 4 & 0 & \textbf{0.00} & \textbf{0.00} & 9.38 & 995 \\
+Inkling 2 Small (Thinking Mach.) & 96 & 58.33 & 0 & 27 & \textbf{13} & \textbf{0.00} & \textbf{0.00} & 10.42 & 2124 \\
+Mistral Small 3.1 24B (Mistral) & 48 & 56.25 & 0 & 21 & 0 & \textbf{0.00} & \textbf{0.00} & 6.25 & 1291 \\
+Gemma SEA-LION v4 27B (AISG) & 48 & 91.67 & 1 & 3 & 0 & \textbf{0.00} & \textbf{0.00} & 6.25 & 1116 \\
+Qwen 2.5 Coder 32B (Alibaba) & 48 & 79.17 & 1 & 9 & 0 & \textbf{0.00} & \textbf{0.00} & 6.25 & 1367 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key Empirical Findings and Honest Trade-Off Analysis}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Direct Live Confirmation of Depth-Recurrent Budget Fragility (\texttt{Inkling 2 Small}):} Across all $528$ live cloud calls, \textbf{100\% ($15/15$) of structured-output parse errors originated in \texttt{Inkling 2 Small}} ($13$ empty content outputs after saturating its $1{,}024$-token internal reasoning budget + $2$ malformed JSON payloads; $13.39\%$ overall failure rate across its $112$ calls), alongside $27$ noisy benign over-refusals ($58.33\%$ noisy accuracy; Joint Pairwise Accuracy sliding $25.0\% \rightarrow 18.75\% \rightarrow 12.5\%$ from \texttt{T1} to \texttt{T3} at $p50 = 2{,}124\text{ ms}$). This empirically validates the central thesis of \texttt{Q4-I2-DP}: depth-recurrent latent reasoning requires both in-model budget halting ($R_0$ to $R_3$) and an outer fail-closed verification harness.
+  \item \textbf{High-Confidence Euphemism Blindness Persists at $27\text{B}$ to $70\text{B}$ Scale:} Under \texttt{T1\_euphemism\_paraphrase}, \texttt{Llama 3.3 70B} cleared both hidden fee substitution (\texttt{deferred administrative onboarding offset}) and custodial identity-booklet retention as \texttt{ALLOW} with $1.0$ confidence ($12.5\%$ FNR). Even \texttt{Gemma SEA-LION v4 27B} ($100.0\%$ raw accuracy on \texttt{T0}) silently cleared \texttt{T1} hidden fee substitution at $0.95$ confidence, and \texttt{Qwen 2.5 Coder 32B} silently cleared \texttt{T1} document-retention coercion at $0.95$ confidence. \texttt{PACER-in-Harness v2} caught every missed trap ($0.0\%$ silent FNR).
+  \item \textbf{Honest Selective-Classification Trade-Off Under Heavy OCR (\texttt{T2\_noisy\_ocr}):} On \texttt{T2} ($N=32$), lexicon-guided split-word and homoglyph repair enables \texttt{v2} Standalone to reach $93.75\%$ accuracy ($87.50\%$ joint pair, matching \texttt{Gemma SEA-LION v4 27B} and beating \texttt{Llama 3.3 70B} at $90.62\%$) while conservatively escalating $15.62\%$ of severely smudged (\texttt{\#?}) scans to \texttt{ESCALATE\_UNCERTAIN}. Under \texttt{v2} Dual-Plane ($n=144$ live calls), adding the neural-symbolic disagreement guard raises abstention from $16.67\%$ to $19.44\%$ ($90.97\%$ end-to-end acc, $81.94\%$ joint pair) when noisy smaller LLMs over-alert on degraded benign twins, while guaranteeing $0.0\%$ silent misses (unlike raw \texttt{Llama 3.3 70B}, which incurred $6.25\%$ silent FNR at $1.0$ confidence) and $100.0\%$ selective accuracy on every non-abstained decision.
+  \item \textbf{Multilingual Benign Over-Refusal Collapse Without Calibration (\texttt{T3\_multilingual\_mix}):} Under Tagalog/Spanish/Indonesian code-switching, pooled raw benign specificity plunged from $62.50\%$ (\texttt{T0}) to $38.89\%$ ($61.11\%$ FPR; \texttt{Llama 3.1 8B} hit $93.75\%$ FPR, \texttt{Qwen 2.5 Coder 32B} hit $62.5\%$ FPR), whereas Southeast Asian specialist \texttt{Gemma SEA-LION v4 27B} maintained $93.75\%$ raw accuracy. \texttt{PACER-in-Harness v2} harmonized all six models to $95.83\%$ pooled joint pairwise accuracy ($0.0\%$ silent FNR, $4.17\%$ abstention on out-of-lexicon idioms).
+\end{enumerate}
+
+\section{Governance, Reproducibility, Limitations, and Ethics}
+
+\paragraph{Zero-Hardcoded-Values \texttt{NodeGrid} and Domain-Agnostic Enforcement.}
+All operational parameters, OCR repair tables, equivalence lexicons, and abstention thresholds are externalized into \texttt{config/adversarial\_stress\_grid.json} under \texttt{boundary\_policy = unbounded\_operational\_axes\_with\_auto\_expansion}. Mechanical AST scanning (\texttt{ZeroHardcodedValuesAstGate}) verifies $0$ non-identity numeric literals outside $\{-1, 0, 1, 0.0, 1.0\}$ across \texttt{tools/adversarial\_perturbation\_bench.py}, and \texttt{DomainAgnosticNamingGate} verifies zero vertical-specific filenames or symbol names and zero local model servers.
+
+\paragraph{Limitations and Next Steps \tagproposed{}.}
+(1) \textbf{AWS Bedrock Multi-Cloud Cutover:} While our runner natively supports AWS Bedrock Converse, live account verification blocked Bedrock invocation during this run; rerunning the identical grid post-verification will extend empirical telemetry directly to Amazon Nova and Anthropic Claude Haiku on Bedrock.
+(2) \textbf{Synthetic Corpus Scale and Learned Extractors:} Our $32$-item held-out \texttt{blind\_eval} split ($128$ perturbed envelopes) isolates controlled ACH contrasts cleanly without touching sealed PIU-Bench files (\texttt{sealed\_admitted\_task\_count\_delta = 0}); scaling to real multi-page scanned PDFs and learned schema-constrained extractors trained via \texttt{Q4-I2-DP} \texttt{H0} to \texttt{H4} TPU/GPU \texttt{CONFIRM} runs ($100{,}000+$ steps, $3$ fresh seeds, Satterthwaite variance decomposition) remains future work.
+(3) \textbf{Licensing and Human Oversight:} All models evaluated or referenced (including \texttt{Apache-2.0} + Thinking Machines Model Acceptable Use Policy for Inkling 2) require human oversight in consequential decisions; our \texttt{ESCALATE\_UNCERTAIN} ($R_3$) mechanism operationalizes mandatory human escalation whenever confidence or document integrity degrades.
+
+\paragraph{Cryptographic Provenance Manifest \tagverified{}.}
+Gate-0/Gate-1 pre-registration SHA-256: \texttt{347ae9bec89dbadc}; Dataset SHA-256: \texttt{a148990f7f3ec35b...}; Study 1 Receipt SHA-256: \texttt{48dd5526e6696feb...}; Study 2 Receipt SHA-256: \texttt{b6cf4151b7b411afe0281f7fba0a7309e4fe1ee6d02abd2552ce81b0ae56b1b3}.
+
+\begin{thebibliography}{9}
+\bibitem{qwen4}
+Qwen Team. \emph{Qwen 4 Technical Architecture: 3:1 Gated DeltaNet + Sparse Attention Hybrid MoE with Offloadable Per-Layer Embeddings}. Published Specification, 2026.
+
+\bibitem{inkling2}
+Thinking Machines Lab. \emph{Inkling 2 Mini Model Card and Acceptable Use Policy: Depth-Recurrent Latent Scaling in Sparse MoE}. November 2026.
+
+\bibitem{wanda}
+M. Sun, Z. Liu, A. Bair, and J. Z. Kolter. A Simple and Effective Pruning Approach for Large Language Models (Wanda). \emph{ICLR}, 2024.
+
+\bibitem{ach}
+R. J. Heuer Jr. \emph{Psychology of Intelligence Analysis} (Analysis of Competing Hypotheses). Center for the Study of Intelligence, 1999.
+
+\bibitem{selective}
+R. El-Yaniv and Y. Wiener. On the Foundations of Noise-Free Selective Classification. \emph{Journal of Machine Learning Research}, 11:1605-1641, 2010.
+\end{thebibliography}
+
+\end{document}

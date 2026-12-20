@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "q4-i2-dp-recursive-pacer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Grid-governed PyTorch reference micro-benchmark and Gate-0 pre-registration harness for the proposed Q4-I2-DP Recursive Hybrid Dual-PACER architecture."
 readme = "README.md"
 license = "MIT"

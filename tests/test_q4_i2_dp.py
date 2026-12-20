@@ -4,6 +4,8 @@ from __future__ import annotations
 import ast
 import copy
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,6 +26,14 @@ from q4_i2_dp import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _cli_env() -> dict[str, str]:
+    env = dict(os.environ)
+    src_path = str(REPO_ROOT / "src")
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{src_path}{os.pathsep}{existing}" if existing else src_path
+    return env
 
 
 def test_recursive_depth_topology_and_norm_clamp() -> None:
@@ -133,12 +143,28 @@ def test_zero_hardcoded_magic_literals_ast_gate() -> None:
     assert violations == [], f"Unexpected magic numeric literals: {violations}"
 
 
+def test_preprint_latex_sanitized_and_well_formed() -> None:
+    """Verify preprint/pacer_q4_i2_dp_preprint.tex is present, well-formed, and free of local paths/PII/dashes."""
+    tex_path = REPO_ROOT / "preprint" / "pacer_q4_i2_dp_preprint.tex"
+    assert tex_path.is_file()
+    raw = tex_path.read_text(encoding="utf-8")
+    assert "\\documentclass" in raw
+    assert "\\begin{document}" in raw
+    assert "\\end{document}" in raw
+    assert "\u2014" not in raw
+    assert "\u2013" not in raw
+    for forbidden in ("/home/", "/Users/", "rclone", "AWS_PROFILE", "baltor"):
+        assert forbidden not in raw
+    assert re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", raw) == []
+
+
 def test_cli_end_to_end_and_receipt_output(tmp_path: Path) -> None:
     """Verify python -m q4_i2_dp.bench runs cleanly with zero warnings and writes valid receipts."""
     proc = subprocess.run(
         [sys.executable, "-m", "q4_i2_dp.bench", "--output-dir", str(tmp_path)],
         capture_output=True,
         text=True,
+        env=_cli_env(),
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
