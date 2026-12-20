@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "q4-i2-dp-recursive-pacer"
+version = "0.1.0"
+description = "Grid-governed PyTorch reference micro-benchmark and Gate-0 pre-registration harness for the proposed Q4-I2-DP Recursive Hybrid Dual-PACER architecture."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Taylor Amarel" }]
+keywords = [
+    "recursive-transformers",
+    "adaptive-computation",
+    "pacer",
+    "matlora",
+    "wanda-pruning",
+    "pytorch",
+    "microbenchmark",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+q4-i2-dp-bench = "q4_i2_dp.bench:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+q4_i2_dp = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
