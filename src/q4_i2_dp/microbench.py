@@ -275,8 +275,8 @@ def emit_colab_notebook(grid: dict[str, Any], prereg_sha: str) -> dict[str, Any]
                 "- **Status Tag:** `[MEASURED ON REFERENCE MICRO-BENCHMARK]` (standalone prototype verification, not a full-scale 30B trained model).\n",
                 "- **Checks Verified:**\n",
                 "  1. Wanda physical contiguous slicing vs dense GEMM vs banned post-matmul masking under `torch.cuda.synchronize()`.\n",
-                "  2. Simulated `W4A16` group-32 nested `MatLoRA` monotone rank ladder vs frozen base and post-hoc SVD truncation.\n",
-                "  3. `EXP-043` causal prefix determinism (`0.0` drift) and bounded inter-pass norm growth.\n",
+                "  2. Simulated `W4A16` group-32 nested `MatLoRA` monotone rank ladder vs frozen quantized base.\n",
+                "- **Full Package Invariants (Run via CLI):** Post-hoc SVD truncation comparison, `EXP-043` causal prefix determinism (`0.0` drift), and bounded inter-pass norm growth (`<= 1.25`) are verified by `python -m q4_i2_dp.bench`, not executed inline in this standalone GPU timing notebook.\n",
             ],
         },
         {
@@ -388,7 +388,7 @@ def emit_colab_notebook(grid: dict[str, Any], prereg_sha: str) -> dict[str, Any]
             "metadata": {},
             "outputs": [],
             "source": [
-                "# 3. EXP-043 Causal Prefix Determinism Sanity Check\n",
+                "# 3. Target Parameters and Full Package Verification Command\n",
                 f"print('Target recurrent depth K_max =', {k_max}, '| Prefix tokens =', {pref_len}, '| Pre-reg SHA-256 =', {prereg_sha!r})\n",
                 "print('For full package verification run: pip install git+https://github.com/Amarel-Taylor-Scott/q4-i2-dp-recursive-pacer.git && python -m q4_i2_dp.bench')\n",
             ],
