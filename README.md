@@ -1,11 +1,13 @@
 # q4-i2-dp-recursive-pacer (`v0.2.0`)
 
-Grid-governed PyTorch reference micro-benchmark, Gate-0 pre-registration harness, arXiv/NeurIPS LaTeX preprint, and Colab GPU notebook for the proposed **Q4-I2-DP** (3:1 Linear-Sparse Hybrid + Weight-Shared Depth Recurrence + Dual PACER) research architecture.
+Grid-governed PyTorch reference micro-benchmark, Gate-0 pre-registration harness, LaTeX preprint manuscript source (`.tex`, unsubmitted draft), and Colab GPU notebook for the proposed **Q4-I2-DP** (3:1 Linear-Sparse Hybrid + Weight-Shared Depth Recurrence + Dual PACER) research architecture.
 
-- **Preprint Manuscript (LaTeX):** [`preprint/pacer_q4_i2_dp_preprint.tex`](preprint/pacer_q4_i2_dp_preprint.tex)
+- **PACER Program Front Door:** [`Amarel-Taylor-Scott/PACER`](https://github.com/Amarel-Taylor-Scott/PACER)
+- **Core PACER Reference Architecture:** [`Amarel-Taylor-Scott/continuously-variable-pacer-architecture`](https://github.com/Amarel-Taylor-Scott/continuously-variable-pacer-architecture)
+- **Companion Outer Verifier Repo (Way B):** [`Amarel-Taylor-Scott/pacer-ach-safety-verifier`](https://github.com/Amarel-Taylor-Scott/pacer-ach-safety-verifier)
+- **Preprint Manuscript Source (LaTeX `.tex`, unsubmitted draft):** [`preprint/pacer_q4_i2_dp_preprint.tex`](preprint/pacer_q4_i2_dp_preprint.tex)
 - **Live Interactive Edge Sandbox:** [teleion-labs-showcase.ta-amps.workers.dev/sandbox/](https://teleion-labs-showcase.ta-amps.workers.dev/sandbox/)
 - **Full Verified Research Report:** [teleion-labs-showcase.ta-amps.workers.dev/research/](https://teleion-labs-showcase.ta-amps.workers.dev/research/)
-- **Companion Outer Verifier Repo (Way B):** [`Amarel-Taylor-Scott/pacer-ach-safety-verifier`](https://github.com/Amarel-Taylor-Scott/pacer-ach-safety-verifier)
 
 > **Strict Epistemic Notice:** This repository strictly separates **`[MEASURED VERIFIED]`** empirical receipts (live cloud stress-test telemetry and directly reproduced PyTorch Gate-0/Gate-1 reference invariants via `python -m q4_i2_dp.bench`) from **`[PROPOSED ARCHITECTURE]`** designs (the full-scale 30B `Q4-I2-DP` synthesis, memory projections, and `H0..H4` training ablation plan in [docs/ARCHITECTURE_SPEC.md](docs/ARCHITECTURE_SPEC.md)). **No full-scale 30B trained `Q4-I2-DP` checkpoint or GPU training score is claimed here.**
 
@@ -33,7 +35,7 @@ Running `python -m q4_i2_dp.bench` with the bundled `config/microbench_grid.json
 | **Simulated `W4A16` Group-32 Nested `MatLoRA` Ladder** | Frozen base MSE `0.00954` -> `r=2: 0.009204` -> `r=4: 0.008936` -> `r=8: 0.008359` -> `r=16: 0.007236` | Strictly monotone decreasing MSE ladder (`base > r=2 > r=4 > r=8 > r=16`) |
 | **Gate-0 Pre-Registration Lock** | Deterministic SHA-256 `01a8474a44cb9f43` (`5` arms `H0..H4`, `16` Resolution-IV `SCREEN` runs, `3` disjoint `CONFIRM` 5-component seeds) | Reproducible digest independent of timestamp and verified disjoint `SCREEN`/`CONFIRM` seeds |
 
-*Note: Wall-clock timing ratios (`1.7783x` / `1.8299x` local CPU median across 5 interleaved rounds of 48 iterations; `1.669x` original 16-iter CPU baseline) are CPU reference prototype measurements (`CPU_REFERENCE_PROTOTYPE_VERIFICATION_NOT_GPU_FINAL_TIMING`), not GPU final timings. Use `notebooks/q4_i2_dp_gate1_colab.ipynb` to measure synchronized `bfloat16` GEMM timings on Colab T4, L4, or A100 GPUs.*
+*Note: Wall-clock timing ratios (`1.7783x` / `1.8299x` local CPU median across 5 interleaved rounds of 48 iterations; `1.669x` / `1.7627x` original 16-iter single-pass CPU baseline) are CPU reference prototype measurements (`CPU_REFERENCE_PROTOTYPE_VERIFICATION_NOT_GPU_FINAL_TIMING`), not GPU final timings. The public package values (`preregistration_sha256 = 01a8474a44cb9f43`, `max_norm_growth_ratio = 1.0831 <= 1.25`) are authoritative for `python -m q4_i2_dp.bench` and supersede the pre-packaging 2026-12-20T03:25:27Z internal draft (`347ae9bec89dbadc`, `1.0656`). Use `notebooks/q4_i2_dp_gate1_colab.ipynb` to measure synchronized `bfloat16` GEMM timings and nested `MatLoRA` ladders on Colab T4, L4, or A100 GPUs.*
 
 ---
 
@@ -98,7 +100,7 @@ q4-i2-dp-recursive-pacer/
 ├── docs/
 │   └── ARCHITECTURE_SPEC.md          # Full [PROPOSED ARCHITECTURE] blueprint & H0..H4 matrix
 ├── preprint/
-│   └── pacer_q4_i2_dp_preprint.tex   # arXiv/NeurIPS-ready LaTeX preprint manuscript
+│   └── pacer_q4_i2_dp_preprint.tex   # LaTeX preprint manuscript source (.tex draft)
 ├── notebooks/
 │   └── q4_i2_dp_gate1_colab.ipynb    # Standalone Google Colab GPU Gate-1 micro-benchmark
 ├── src/q4_i2_dp/
